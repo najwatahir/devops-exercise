@@ -19,8 +19,10 @@ RUN sed -ri -e 's!/var/www/html!${APACHE_DOCUMENT_ROOT}!g' /etc/apache2/sites-av
 COPY . .
 COPY --from=builder /app/vendor ./vendor
 
-# Siapkan .env produksi (tanpa DB) & permission folder storage/cache untuk www-data
-RUN cp -n .env.example .env || true \
+# Siapkan .env produksi (tanpa DB), rebuild cache package tanpa dev, & permission untuk www-data
+RUN rm -f bootstrap/cache/*.php \
+    && cp -n .env.example .env || true \
+    && php artisan package:discover --ansi \
     && php artisan key:generate --force \
     && chown -R www-data:www-data storage bootstrap/cache \
     && chmod -R 775 storage bootstrap/cache
