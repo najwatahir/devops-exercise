@@ -1,0 +1,56 @@
+name: Laravel CI/CD Pipeline
+
+on:
+  pull_request:
+    branches: [ main ]
+  push:
+    branches: [ main ]
+
+jobs:
+  # Job 1: CI Gate (Berjalan saat PR & Push ke main)
+  test:
+    name: Automated Test (Laravel)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Source Code
+        uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+
+      - name: Install Composer Dependencies
+        run: composer install --prefer-dist --no-interaction --no-progress
+
+      - name: Prepare Environment
+        run: |
+          cp -n .env.example .env || true
+          php artisan key:generate
+
+      - name: Run Laravel Tests
+        run: php artisan test
+
+  # Job 2: CD Deploy ke VM (Hanya berjalan setelah PR di-merge ke main)
+  deploy:
+    name: Deploy to VM (Port 8080)
+    needs: test
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: self-hosted
+    steps:
+      - name: Checkout Source Code
+        uses: actions/checkout@v4
+
+      - name: Build Docker Image
+        run: docker build -t laravel-uk-app:latest .
+
+      - name: Replace Running Container
+        run: |
+          docker stop laravel-uk-app || true
+          docker rm laravel-uk-app || true
+          docker run -d \
+            --name laravel-uk-app \
+            --restart always \
+            -p 8080:80 \
+            laravel-uk-app:latest
+          docker image prune -f
