@@ -17,4 +17,14 @@ class KalkulatorService
 
         return $a / $b;
     }
+
+    public function kurang(float $a, float $b): float
+    {
+        return $a - $b;
+    }
+
+    public function kali(float $a, float $b): float
+    {
+        return $a * $b;
+    }
 }
